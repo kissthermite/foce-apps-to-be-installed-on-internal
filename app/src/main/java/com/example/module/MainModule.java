@@ -1,68 +1,60 @@
-package com.example.module;
+package com.kissthermite.forceinternal;
 
-import android.annotation.SuppressLint;
+import de.robv.android.xposed.XC_MethodHook;
+import de.robv.android.xposed.XposedHelpers;
+import de.robv.android.xposed.callbacks.XC_LoadPackage;
+import org.lsposed.hiddenapibypass.HiddenApiBypass;
 
-import androidx.annotation.NonNull;
+import java.lang.reflect.Field;
+import java.util.List;
 
-import io.github.libxposed.api.XposedInterface;
-import io.github.libxposed.api.XposedModule;
-
-/**
- * This is the entry point class for the Xposed module.
- * Customization suggestions:
- * 1. Change the package name `com.example.module` to your own.
- * 2. Add your Hook logic in `onSystemServerStarting`, `onPackageLoaded`, or `onPackageReady`.
- */
-@SuppressLint({"PrivateApi", "BlockedPrivateApi"})
-public class MainModule extends XposedModule {
-
+public class MainModule implements XC_LoadPackage {
     @Override
-    public void onSystemServerStarting(@NonNull SystemServerStartingParam param) {
-        // Add Hook logic for System Server here
-        // For example:
-        // try {
-        //     var classLoader = param.getClassLoader();
-        //     var clazz = classLoader.loadClass("com.android.server.wm.WindowManagerService");
-        //     var method = clazz.getDeclaredMethod("exampleMethod");
-        //     hook(method).intercept(new ExampleHooker());
-        // } catch (Throwable t) {
-        //     log(android.util.Log.ERROR, "MainModule", "Hook failed", t);
-        // }
+    public void handleLoadPackage(XC_LoadPackage.LoadPackageParam lpparam) throws Throwable {
+        if (!"android".equals(lpparam.packageName)) return;
+
+        HiddenApiBypass.makeHiddenApiCallGetter(lpparam.classLoader);
+
+        try {
+            XposedHelpers.findAndHookMethod(
+                "com.android.server.pm.PackageManagerService",
+                lpparam.classLoader,
+                "installPackageLI",
+                "com.android.server.pm.PackageManagerService$InstallArgs",
+                "com.android.server.pm.PackageManagerService$PackageInstalledInfo",
+                new XC_MethodHook() {
+                    @Override
+                    protected void beforeHookedMethod(MethodHookParam p) {
+                        forceInternal(p.args[0]);
+                    }
+                });
+        } catch (Throwable ignored) {}
+
+        try {
+            XposedHelpers.findAndHookMethod(
+                "com.android.server.pm.PackageManagerService",
+                lpparam.classLoader,
+                "installPackagesLI",
+                List.class,
+                new XC_MethodHook() {
+                    @Override
+                    protected void beforeHookedMethod(MethodHookParam p) {
+                        for (Object req : (List<?>) p.args[0]) {
+                            try {
+                                Object args = XposedHelpers.getObjectField(req, "args");
+                                forceInternal(args);
+                            } catch (Throwable ignored) {}
+                        }
+                    }
+                });
+        } catch (Throwable ignored) {}
     }
 
-    @Override
-    public void onPackageLoaded(@NonNull PackageLoadedParam param) {
-        // Called when the default classloader is ready, before AppComponentFactory instantiation.
-        // Note: getClassLoader() is NOT available here. Use onPackageReady() for classloader access.
-        // if (param.getPackageName().equals("com.target.package")) {
-        //     // ...
-        // }
+    private void forceInternal(Object installArgs) {
+        try {
+            Field f = installArgs.getClass().getDeclaredField("volumeUuid");
+            f.setAccessible(true);
+            f.set(installArgs, null);
+        } catch (Throwable ignored) {}
     }
-
-    @Override
-    public void onPackageReady(@NonNull PackageReadyParam param) {
-        // Called after AppComponentFactory has created the app classloader.
-        // Use param.getClassLoader() here to load and hook target classes.
-        // if (param.getPackageName().equals("com.target.package")) {
-        //     var classLoader = param.getClassLoader();
-        //     // ...
-        // }
-    }
-
-    /**
-     * This is a simple Hooker example using the OkHttp-style interceptor chain.
-     */
-    private static class ExampleHooker implements XposedInterface.Hooker {
-        @Override
-        public Object intercept(@NonNull XposedInterface.Chain chain) throws Throwable {
-            // Logic to execute before method execution
-
-            // Call the next interceptor in the chain (or the original method)
-            Object result = chain.proceed();
-
-            // Logic to execute after method execution
-
-            return result;
-        }
-    }
-}
+}   
