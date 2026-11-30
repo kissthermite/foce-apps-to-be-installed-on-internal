@@ -13,8 +13,9 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        maven("https://api.xposed.info/")
     }
 }
 
 rootProject.name = "XposedModuleTemplate"
-include(":app")
+include(":app")   
