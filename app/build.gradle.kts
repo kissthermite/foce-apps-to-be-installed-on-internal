@@ -4,7 +4,7 @@ plugins {
 
 android {
     namespace = "com.kissthermite.forceinternal"
-    compileSdk = 36 // Can be modified as needed
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.kissthermite.forceinternal"
@@ -15,6 +15,7 @@ android {
 
     lint {
         targetSdk = 36
+        checkReleaseBuilds = false
     }
 
     buildTypes {
@@ -28,12 +29,8 @@ android {
     }
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_21
-        targetCompatibility = JavaVersion.VERSION_21
-    }
-
-    lint {
-        checkReleaseBuilds = false
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
 
     dependenciesInfo {
@@ -43,5 +40,5 @@ android {
 
 dependencies {
     compileOnly("androidx.annotation:annotation:1.9.1")
-    compileOnly("io.github.libxposed:api")
-}
+    compileOnly("de.robv.android.xposed:api:82")
+}   
