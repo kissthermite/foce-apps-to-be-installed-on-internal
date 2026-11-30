@@ -3,7 +3,6 @@ package com.kissthermite.forceinternal;
 import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XposedHelpers;
 import de.robv.android.xposed.callbacks.XC_LoadPackage;
-import org.lsposed.hiddenapibypass.HiddenApiBypass;
 
 import java.lang.reflect.Field;
 import java.util.List;
@@ -12,8 +11,6 @@ public class MainModule implements XC_LoadPackage {
     @Override
     public void handleLoadPackage(XC_LoadPackage.LoadPackageParam lpparam) throws Throwable {
         if (!"android".equals(lpparam.packageName)) return;
-
-        HiddenApiBypass.makeHiddenApiCallGetter(lpparam.classLoader);
 
         try {
             XposedHelpers.findAndHookMethod(
